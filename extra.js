@@ -1,4 +1,5 @@
 (()=>{
+if(document.getElementById("historyPanel"))return;
 const $=id=>document.getElementById(id), H=3600000, fmt=n=>Number(n).toFixed(1).replace('.',','), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const svg=(p)=>`<svg class="uiIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="${p}"/></svg>`;
 const menu=$('menu'), buttons=[...menu.querySelectorAll('.menuItem')];function group(t){let x=document.createElement('p');x.className='menuGroup';x.textContent=t;menu.append(x)}
