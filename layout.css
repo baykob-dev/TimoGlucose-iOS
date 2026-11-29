@@ -1,0 +1,79 @@
+body{height:100vh;height:100dvh}
+:root{color-scheme:dark;--surface:#151c26;--edge:#304052;--accent:#aaa4ff}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0c1017}
+body>main{gap:8px;padding:8px clamp(10px,3vw,26px)}
+main>header{color:#edf2f8;font-size:18px;font-weight:650}
+#clock{margin-left:auto;color:#aab6c4;font-size:14px}
+#full{min-width:44px;min-height:44px}
+#glucoseNow{min-width:0}
+#detail,#status{line-height:1.45}
+#chartCard{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--edge);border-radius:16px;padding:6px 8px}
+#chartTools{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#chartTools strong{font-size:15px}
+#chartPeriods{display:flex;gap:2px}
+#chartPeriods button{padding:4px;min-height:40px;min-width:32px;font-size:13px;border:0;background:transparent}
+#chartPeriods button[aria-pressed=true],#statsPeriods button[aria-pressed=true]{background:#474584;color:white}
+#insulinBar{background:var(--surface);border-radius:12px;padding:0 5px}
+#settings .panel,#shotDialog>*{max-width:900px;margin-inline:auto}
+#menu{max-width:900px;margin-inline:auto}
+#settings .menuItem{border-radius:12px;background:var(--surface);border:1px solid var(--edge);min-height:48px}
+#settings summary{width:fit-content;color:var(--accent)}
+#settings button,.extraControls select{min-height:44px}
+#insNav{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#insNav label{margin:0}
+#insDayTitle{flex:1;position:relative;text-align:center;padding:10px;background:var(--surface);border-radius:8px}
+#insDayTitle input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#insDayTitle:focus-within{outline:2px solid var(--accent)}
+#insTools{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#insDays{max-width:100%;min-height:44px}
+#insResult .extraGrid .statsTile:first-child strong{color:#bcb5ff;font-size:36px}
+#insResult .extraRow strong{white-space:nowrap}
+#insResult .logEntry{display:grid;grid-template-columns: minmax(68px,auto) 1fr auto;align-items:center}
+.logEntry time{font-variant-numeric:tabular-nums}
+#insulinPanel>p{font-size:13px}
+#histChart{display:block}
+@media(orientation:landscape) and (min-width:530px){
+ body>main{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.4fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"head chart" "value chart" "shot shot";gap:6px 12px}
+ main>header{grid-area:head}
+ #glucoseNow{grid-area:value;align-self:center}
+ #chartCard{grid-area:chart}
+ #insulinBar{grid-area:shot}
+ #reading{font-size:min(var(--landSize),12vw,31vh)}
+ #detail,#status{font-size:clamp(12px,2.9vh,16px)}
+ #menu:not([style*="none"]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
+ .menuGroup{grid-column:1/-1;margin:10px 0 2px}
+ #settings .menuItem{margin:0}
+ .statsGrid,.extraGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #insulinPanel .extraGrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+}
+@media(max-height:360px) and (orientation:landscape){body>main{padding-block:2px;row-gap:2px}#full{min-height:36px}#chartTools button{min-height:34px}}
+#insDayTitle input{top:0;left:0}
+#insDayTitle[hidden],#insNav button[hidden]{display:none}
+.prefGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.prefCard{background:var(--surface);border:1px solid var(--edge);border-radius:14px;padding:14px 16px;min-width:0}
+.prefCard h3{margin:0 0 12px;color:#e9edf6;font-size:17px}
+.prefCard p,.prefCard #diag{line-height:1.45;font-size:14px;overflow-wrap:anywhere;color:#bcc9d4}
+.prefCard [role=status]:empty{display:none}
+#settings .prefCard label{display:block;margin:10px 0;line-height:1.4}
+.prefCard input:not([type=checkbox]),.prefCard select,.prefCard textarea{display:block;margin-top:5px;width:100%;min-width:0}
+.prefCard input[type=range]{accent-color:#aaa4ff}
+.prefCard button{margin:3px 3px 3px 0}
+.presetConfig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#statsPeriods button{flex:1 1 auto}
+#settings h2{font-size:clamp(22px,4vw,30px);color:#ecf1f7}
+#settings .prefCard [hidden]{display:none}
+@media(orientation:landscape) and (min-width:530px){
+ .prefGrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ #panel0 .prefCard:last-child,#panel4 .prefCard:last-child{grid-column:1/-1}
+ #panel0 .prefCard:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+ #panel0 .prefCard:last-child h3{grid-column:1/-1}
+ #reading{font-size:min(var(--landSize),13vw,31vh)}
+}
+#historyPanel .extraControls{padding:12px;background:var(--surface);border:1px solid var(--edge);border-radius:14px}
+#historyPanel .extraControls label{flex:1 1 120px}
+#historyPanel .extraControls label:first-child{flex:2 1 200px}
+#historyPanel .extraControls input{display:block;width:100%;margin-top:5px}
+#historyPanel #histInfo{color:#bfccdb;min-height:1.4em}
+#panel6 .statsStamp{color:#abbaca}
+#panel6 .statsTile{background:var(--surface);border-color:var(--edge)}
+#panel6 #statsPeriods button{font-variant-numeric:tabular-nums}
