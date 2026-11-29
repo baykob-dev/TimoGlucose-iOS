@@ -6,13 +6,73 @@ const menu=$('menu'), buttons=[...menu.querySelectorAll('.menuItem')];function g
 function item(n,d,p,fn){let b=document.createElement('button');b.className='menuItem';b.innerHTML=svg(p)+`<span class="menuCopy">${n}<small>${d}</small></span><span class="menuArrow">›</span>`;b.onclick=fn;menu.append(b)}
 function panel(id,title,html){let p=document.createElement('section');p.className='panel extraPanel';p.id=id;p.innerHTML=`<button class="extraBack">‹ Меню</button><h2>${title}</h2>${html}`;$('settings').append(p);p.querySelector('.extraBack').onclick=()=>{p.classList.remove('active');menu.style.display='block'};return p}
 function show(p){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));menu.style.display='none';p.classList.add('active');$('settings').scrollTop=0}
-const hist=panel('historyPanel','История глюкозы',`<div class="extraControls"><label>Дата и время окончания <input id="histDate" type="datetime-local"></label><label>Период <select id="histHours"><option>3</option><option>6</option><option>12</option><option>24</option></select> ч</label><button id="histLoad">Показать</button></div><p id="histInfo" role="status"></p><svg id="histChart" viewBox="0 0 600 260" aria-label="Исторический график"></svg><p id="histPoint">Коснитесь графика. Два пальца — масштаб.</p>`);
+const hist=panel('historyPanel','История глюкозы',`<div class="histToolbar"><label>Период <select id="histHours"><option value="day">Весь день</option><option value="3">3 часа</option><option value="6">6 часов</option><option value="12">12 часов</option><option value="24">24 часа</option></select></label><div id="histDayNav"><button id="histPrev" aria-label="Предыдущий день">‹</button><input id="histDay" type="date" aria-label="Дата графика"><button id="histNext" aria-label="Следующий день">›</button></div><label id="histEndLabel" hidden>До какого времени <input id="histDate" type="datetime-local"></label><button id="histToday">Сегодня</button><button id="histLoad">Обновить</button></div><p id="histInfo" role="status"></p><svg id="histChart" viewBox="0 0 600 260" aria-label="Исторический график"></svg><button id="histReset" hidden>Вернуть полный график</button><p id="histPoint">Коснитесь графика. Два пальца — масштаб.</p>`);
 const food=panel('foodPanel','Еда и углеводы',`<div class="extraControls"><label>Углеводы, г <input id="foodCarbs" type="number" min="0.1" step="0.1" inputmode="decimal"></label><label>Время <input id="foodTime" type="datetime-local"></label><button id="foodSave">Записать еду</button></div><p id="foodStatus" role="status"></p><p>Запись углеводов не вводит инсулин. Указывайте только фактически съеденное.</p><div id="foodRows"></div>`);
 const insulin=panel('insulinPanel','Инсулин',`<div id="insNav"><button id="insPrev" aria-label="Предыдущий день">‹</button><label id="insDayTitle"><span id="insDayText"></span><input id="insDate" type="date" aria-label="Выбрать календарную дату"></label><button id="insNext" aria-label="Следующий день">›</button><select id="insDays" aria-label="Период инсулина"><option value="today">Сегодня</option><option value="yesterday">Вчера</option><option value="date">По дате</option><option value="1">Последние 24 часа</option><option value="7">7 дней</option><option value="30">30 дней</option></select></div><div id="insResult" aria-live="polite"></div><p>Суммы отражают только записанные события. Не являются рекомендацией дозы.</p><div id="insTools"><button id="insLoad">Обновить</button><button id="insHistory">Редактировать болюсы</button><button id="insPrefs">Настройки таймера</button></div>`);
-menu.textContent='';group('МОНИТОРИНГ');menu.append(buttons.find(b=>b.dataset.page==='6'));item('Инсулин','История и дозы','M3 21l5-5m-2-3 5 5L21 8l-5-5L6 13',()=>{show(insulin);loadIns()});item('История глюкозы','Дата и время','M3 5h18v16H3zM3 10h18M8 2v6m8-6v6',()=>{show(hist);$('histDate').value=localDate();loadHist()});item('Еда и углеводы','Запись приёма пищи','M5 3v8m4-8v8M7 11v10M17 3v18',()=>{show(food);$('foodTime').value=localDate();loadFood()});group('НАСТРОЙКИ');for(let n of ['0','1','3','4'])menu.append(buttons.find(b=>b.dataset.page===n));const pref=buttons.find(b=>b.dataset.page==='5');pref.style.display='none';menu.append(pref);$('insPrefs').onclick=()=>pref.click();$('insHistory').onclick=()=>$('lastShot').click();
+menu.textContent='';group('МОНИТОРИНГ');menu.append(buttons.find(b=>b.dataset.page==='6'));item('Инсулин','История и дозы','M3 21l5-5m-2-3 5 5L21 8l-5-5L6 13',()=>{show(insulin);loadIns()});item('История глюкозы','График за выбранный день','M3 5h18v16H3zM3 10h18M8 2v6m8-6v6',()=>{show(hist);if(!$('histDay').value)$('histDay').value=dayKey(new Date());if(!$('histDate').value)$('histDate').value=localDate();loadHist()});item('Еда и углеводы','Запись приёма пищи','M5 3v8m4-8v8M7 11v10M17 3v18',()=>{show(food);$('foodTime').value=localDate();loadFood()});group('НАСТРОЙКИ');for(let n of ['0','1','3','4'])menu.append(buttons.find(b=>b.dataset.page===n));const pref=buttons.find(b=>b.dataset.page==='5');pref.style.display='none';menu.append(pref);$('insPrefs').onclick=()=>pref.click();$('insHistory').onclick=()=>$('lastShot').click();
 function localDate(){let d=new Date();return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
-let hr=[],range=[],full=[],histSeq=0;async function loadHist(){hr=[];range=[];full=[];drawHist();$('histPoint').textContent='Коснитесь графика. Два пальца — масштаб.';let seq=++histSeq,end=+new Date($('histDate').value),start=end-Number($('histHours').value)*H;if(!Number.isFinite(end)||end>Date.now()+60000){$('histInfo').textContent='Проверьте дату';return} $('histInfo').textContent='Загрузка…';hr=[];drawHist();try{let a=await NativeMonitor.historyRange(start,end);if(seq!==histSeq)return;hr=a;full=[start,end];range=full.slice();$('histInfo').textContent=a.length?`${a.length} измерений · ${new Date(start).toLocaleString('ru-RU')} — ${new Date(end).toLocaleString('ru-RU')}`:'Нет данных';drawHist()}catch(e){if(seq===histSeq)$('histInfo').textContent=e.message}}
-$('histLoad').onclick=loadHist;function drawHist(){let g=$('histChart');if(!hr.length){g.innerHTML='';return}let [s,e]=range,a=hr.filter(v=>v.date>=s&&v.date<=e),max=Math.max(15,...a.map(v=>v.sgv/18)),x=t=>40+(t-s)/(e-s)*545,y=v=>235-v/max*215;let out=`<rect x="40" y="${y(10)}" width="545" height="${y(3.9)-y(10)}" fill="#15352c"/>`;for(let v of [3.9,10,15,max].filter((v,i,a)=>a.indexOf(v)===i))out+=`<text x="3" y="${y(v)+4}" fill="#aab6c0" font-size="12">${fmt(v)}</text><path d="M40 ${y(v)}H585" stroke="#52616e" stroke-dasharray="4 4"/>`;for(let i=1;i<a.length;i++){let p=a[i-1],q=a[i];if(q.date-p.date>900000)continue;let v=q.sgv/18;out+=`<path d="M${x(p.date)} ${y(p.sgv/18)}L${x(q.date)} ${y(v)}" stroke="${v<3.9?'#ff6868':v>10?'#ffb64f':'#49d69a'}" stroke-width="2" fill="none"/>`}for(let i=0;i<4;i++){let t=s+(e-s)*i/3;out+=`<text x="${x(t)}" y="255" text-anchor="${i===0?'start':i===3?'end':'middle'}" fill="#aab6c0" font-size="12">${new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</text>`}g.innerHTML=out}
+let hr=[],range=[],full=[],histSeq=0;
+const histHint='Коснитесь графика. Два пальца — масштаб.';
+function stepHistDay(step){
+  const d=new Date($('histDay').value+'T12:00:00');
+  if(!Number.isFinite(+d))return;
+  d.setDate(d.getDate()+step);
+  $('histDay').value=dayKey(d);
+  loadHist();
+}
+async function loadHist(){
+  const seq=++histSeq, daily=$('histHours').value==='day', now=Date.now();
+  const input=$('histDay'), today=dayKey(new Date(now));
+  input.max=today;
+  $('histDayNav').hidden=!daily;
+  $('histToday').hidden=!daily;
+  $('histEndLabel').hidden=daily;
+  $('histNext').disabled=!input.value || input.value>=today;
+  $('histReset').hidden=true;
+  hr=[];range=[];full=[];drawHist();
+  $('histPoint').textContent=histHint;
+  let start,end;
+  if(daily){
+    const midnight=new Date(input.value+'T00:00:00'), next=new Date(midnight);
+    next.setDate(next.getDate()+1);
+    start=+midnight;end=+next;
+  }else{
+    end=+new Date($('histDate').value);
+    start=end-Number($('histHours').value)*H;
+  }
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start>now||(!daily&&end>now)){
+    $('histInfo').textContent='Выберите прошедшую или текущую дату';return;
+  }
+  const until=daily?Math.min(now,end-1):end;
+  $('histInfo').textContent='Загрузка…';
+  try{
+    const rows=await NativeMonitor.historyRange(start,until);
+    if(seq!==histSeq)return;
+    hr=rows.filter(v=>v.date>=start&&v.date<=until);
+    full=[start,end];range=full.slice();
+    const stamp=new Date(start).toLocaleDateString('ru-RU');
+    $('histInfo').textContent=hr.length?stamp+' · '+hr.length+' измерений':'За выбранный период измерений нет';
+    drawHist();
+  }catch(e){if(seq===histSeq)$('histInfo').textContent='Ошибка загрузки · '+e.message}
+}
+$('histPrev').onclick=()=>stepHistDay(-1);
+$('histNext').onclick=()=>stepHistDay(1);
+$('histToday').onclick=()=>{$('histDay').value=dayKey(new Date());loadHist()};
+$('histDay').onchange=$('histDate').onchange=$('histHours').onchange=$('histLoad').onclick=loadHist;
+$('histReset').onclick=()=>{range=full.slice();$('histPoint').textContent=histHint;drawHist()};
+function drawHist(){let g=$('histChart');if(!hr.length){g.innerHTML='';return}let [s,e]=range,a=hr.filter(v=>v.date>=s&&v.date<=e),max=Math.max(15,...a.map(v=>v.sgv/18)),x=t=>40+(t-s)/(e-s)*545,y=v=>235-v/max*215;let out=`<rect x="40" y="${y(10)}" width="545" height="${y(3.9)-y(10)}" fill="#15352c"/>`;for(let v of [3.9,10,15,max].filter((v,i,a)=>a.indexOf(v)===i))out+=`<text x="3" y="${y(v)+4}" fill="#aab6c0" font-size="12">${fmt(v)}</text><path d="M40 ${y(v)}H585" stroke="#52616e" stroke-dasharray="4 4"/>`;for(let i=1;i<a.length;i++){let p=a[i-1],q=a[i];if(q.date-p.date>900000)continue;let v=q.sgv/18;out+=`<path d="M${x(p.date)} ${y(p.sgv/18)}L${x(q.date)} ${y(v)}" stroke="${v<3.9?'#ff6868':v>10?'#ffb64f':'#49d69a'}" stroke-width="2" fill="none"/>`}for(let i=0;i<a.length;i++){
+  if((i===0||a[i].date-a[i-1].date>900000)&&(i===a.length-1||a[i+1].date-a[i].date>900000))
+    out+='<circle cx="'+x(a[i].date)+'" cy="'+y(a[i].sgv/18)+'" r="2.5" fill="#bdd7e6"/>';
+}
+const whole=s===full[0]&&e===full[1];
+$('histReset').hidden=whole;
+const calendar=whole&&$('histHours').value==='day';
+const ticks=calendar?[0,6,12,18,24].map(hour=>{const d=new Date(s);d.setHours(hour,0,0,0);return +d}):[s,s+(e-s)/3,s+2*(e-s)/3,e];
+ticks.forEach((t,i)=>{
+ const label=calendar&&i===4?'24:00':new Date(t).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+ out+='<text x="'+x(t)+'" y="255" text-anchor="'+(i===0?'start':i===ticks.length-1?'end':'middle')+'" fill="#b7c7d4" font-size="15">'+label+'</text>';
+});
+g.innerHTML=out}
 let pointers=new Map(),pinch=null;const g=$('histChart');g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e.clientX);if(pointers.size===2)pinch={d:Math.max(1,Math.abs([...pointers.values()][0]-[...pointers.values()][1])),r:range.slice()};else point(e)};g.onpointermove=e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,e.clientX);if(pointers.size===2&&pinch&&full.length){let d=Math.max(1,Math.abs([...pointers.values()][0]-[...pointers.values()][1])),span=Math.min(full[1]-full[0],Math.max(H/2,(pinch.r[1]-pinch.r[0])*pinch.d/d)),mid=(pinch.r[0]+pinch.r[1])/2,s=Math.max(full[0],Math.min(full[1]-span,mid-span/2));range=[s,s+span];drawHist()}else point(e)};g.onpointerup=g.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=null};function point(e){if(!hr.length)return;let p=g.createSVGPoint();p.x=e.clientX;p.y=e.clientY;let x=p.matrixTransform(g.getScreenCTM().inverse()).x,t=range[0]+(x-40)/545*(range[1]-range[0]),a=hr.filter(v=>v.date>=range[0]&&v.date<=range[1]);if(!a.length)return;let q=a.reduce((a,b)=>Math.abs(a.date-t)<Math.abs(b.date-t)?a:b);$('histPoint').textContent=new Date(q.date).toLocaleString('ru-RU')+' · '+fmt(q.sgv/18)+' ммоль/л';drawHist();let l=document.createElementNS('http://www.w3.org/2000/svg','line'),xx=40+(q.date-range[0])/(range[1]-range[0])*545;for(let [k,v] of Object.entries({x1:xx,x2:xx,y1:20,y2:235,stroke:'#b7c8d6','stroke-dasharray':'4 4'}))l.setAttribute(k,v);g.append(l)}
 async function loadFood(){try{let a=await NativeMonitor.eventsRange(Date.now()-7*24*H);$('foodRows').innerHTML=a.filter(x=>Number(x.carbs)>0).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).map(x=>`<div class="extraRow">${esc(new Date(x.created_at).toLocaleString('ru-RU'))}<strong>${fmt(x.carbs)} г</strong></div>`).join('')||'Нет записей за 7 дней'}catch(e){$('foodRows').textContent=e.message}}
 $('foodSave').onclick=async()=>{let b=$('foodSave'),v=Number($('foodCarbs').value),t=+new Date($('foodTime').value);if(!(v>0&&Number.isFinite(v)&&t>0&&t<=Date.now())){$('foodStatus').textContent='Проверьте углеводы и время';return}if(!confirm('Записать фактически съеденные '+fmt(v)+' г углеводов?'))return;b.disabled=true;try{await NativeMonitor.addFood(v,t);$('foodStatus').textContent='Запись подтверждена';$('foodCarbs').value='';loadFood()}catch(e){$('foodStatus').textContent='Проверьте Nightscout перед повтором: '+e.message}finally{b.disabled=false}};
